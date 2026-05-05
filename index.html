@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Overview — SentimentAI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">Sentiment<span>AI</span></div>
+    <div class="logo-sub">Text Intelligence Platform</div>
+  </div>
+  <div class="nav-label">Main</div>
+  <a class="nav-item active" href="index.html"><span class="nav-icon">⊞</span> Overview</a>
+  <a class="nav-item" href="analyze.html"><span class="nav-icon">◎</span> Analyze</a>
+  <div class="nav-label">Insights</div>
+  <a class="nav-item" href="graph.html"><span class="nav-icon">◑</span> Graph Analysis</a>
+  <a class="nav-item" href="report.html"><span class="nav-icon">≡</span> Reports</a>
+  <div class="sidebar-footer">
+    <div class="sf-label">Total analyzed</div>
+    <div class="sf-value" id="sidebar-total">0</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="page-header">
+    <div class="page-title">Overview</div>
+    <div class="page-sub">Sentiment distribution </div>
+  </div>
+
+  <div class="page-body fade-in">
+
+    <div class="metric-grid">
+      <div class="metric-card pos">
+        <div class="metric-label">Positive</div>
+        <div class="metric-value" id="h-pos">0</div>
+        <div class="metric-pct" id="h-pos-pct">0% of total</div>
+      </div>
+      <div class="metric-card neu">
+        <div class="metric-label">Neutral</div>
+        <div class="metric-value" id="h-neu">0</div>
+        <div class="metric-pct" id="h-neu-pct">0% of total</div>
+      </div>
+      <div class="metric-card neg">
+        <div class="metric-label">Negative</div>
+        <div class="metric-value" id="h-neg">0</div>
+        <div class="metric-pct" id="h-neg-pct">0% of total</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Distribution</div>
+      <div class="bar-row">
+        <div class="bar-lbl"><span>Positive</span><span id="bp-pct">0%</span></div>
+        <div class="bar-track"><div class="bar-fill pos" id="bp"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-lbl"><span>Neutral</span><span id="bn-pct">0%</span></div>
+        <div class="bar-track"><div class="bar-fill neu" id="bn"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-lbl"><span>Negative</span><span id="bg-pct">0%</span></div>
+        <div class="bar-track"><div class="bar-fill neg" id="bg"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div class="card-title" style="margin:0;">Recent Activity</div>
+        <a href="analyze.html" style="font-size:12px; color:var(--blue); text-decoration:none;">Analyze new →</a>
+      </div>
+      <div id="home-history" class="history-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<script src="nlp.js"></script>
+<script>
+  updateSidebarTotal();
+  const d = getData(), t = getTotal() || 1;
+  const pct = v => Math.round(v / t * 100);
+
+  document.getElementById("h-pos").textContent = d.positive;
+  document.getElementById("h-neu").textContent = d.neutral;
+  document.getElementById("h-neg").textContent = d.negative;
+  document.getElementById("h-pos-pct").textContent = pct(d.positive) + "% of total";
+  document.getElementById("h-neu-pct").textContent = pct(d.neutral) + "% of total";
+  document.getElementById("h-neg-pct").textContent = pct(d.negative) + "% of total";
+
+  [["bp","positive"],["bn","neutral"],["bg","negative"]].forEach(([id, key]) => {
+    const p = pct(d[key]);
+    document.getElementById(id + "-pct").textContent = p + "%";
+    setTimeout(() => document.getElementById(id).style.width = p + "%", 80);
+  });
+
+  const hist = getHistory().slice(-4).reverse();
+  document.getElementById("home-history").innerHTML = buildHistoryHTML(hist, 4, false, false);
+</script>
+
+</body>
+</html>
+

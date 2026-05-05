@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analyze — SentimentAI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">Sentiment<span>AI</span></div>
+    <div class="logo-sub">Text Intelligence Platform</div>
+  </div>
+  <div class="nav-label">Main</div>
+  <a class="nav-item" href="index.html"><span class="nav-icon">⊞</span> Overview</a>
+  <a class="nav-item active" href="analyze.html"><span class="nav-icon">◎</span> Analyze</a>
+  <div class="nav-label">Insights</div>
+  <a class="nav-item" href="graph.html"><span class="nav-icon">◑</span> Graph Analysis</a>
+  <a class="nav-item" href="report.html"><span class="nav-icon">≡</span> Reports</a>
+  <div class="sidebar-footer">
+    <div class="sf-label">Total analyzed</div>
+    <div class="sf-value" id="sidebar-total">0</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="page-header">
+    <div class="page-title">Analyze Text</div>
+    <div class="page-sub">Instant sentiment detection powered by local NLP</div>
+  </div>
+
+  <div class="page-body fade-in">
+
+    <div class="analyze-grid">
+
+      <div class="col">
+        <div class="card">
+          <div class="card-title">Input</div>
+          <textarea id="inputText" placeholder="Type or paste any text — reviews, tweets, comments, feedback..." oninput="onInput()"></textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+            <div class="char-count" id="char-count">0 characters</div>
+            <div style="display:flex; gap:7px;">
+              <button class="btn-sm" onclick="clearInput()">Clear</button>
+              <button class="btn" id="analyzeBtn" onclick="runAnalysis()">Analyze</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Quick Samples</div>
+          <div class="sample-tags">
+            <div class="sample-tag" onclick="loadSample(this)">I absolutely love this product!</div>
+            <div class="sample-tag" onclick="loadSample(this)">Terrible experience, never again</div>
+            <div class="sample-tag" onclick="loadSample(this)">It was okay, nothing special</div>
+            <div class="sample-tag" onclick="loadSample(this)">Outstanding customer service!</div>
+            <div class="sample-tag" onclick="loadSample(this)">Very disappointed with the quality</div>
+            <div class="sample-tag" onclick="loadSample(this)">Delivery was on time, product as described</div>
+            <div class="sample-tag" onclick="loadSample(this)">This is not good at all, worst purchase ever</div>
+            <div class="sample-tag" onclick="loadSample(this)">Really amazing, highly recommend to everyone!</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card" style="flex:1;">
+          <div class="card-title">Result</div>
+
+          <div class="result-section">
+            <div class="rs-label">Sentiment</div>
+            <div class="badge idle" id="result-badge">Awaiting analysis...</div>
+          </div>
+
+          <div class="result-section" id="conf-section" style="display:none;">
+            <div class="rs-label">Confidence</div>
+            <div class="conf-row">
+              <span id="conf-val" style="font-size:13px; font-weight:500; min-width:30px;">—</span>
+              <div class="conf-track"><div class="conf-fill" id="conf-fill"></div></div>
+              <span style="font-size:11px; color:var(--ink3);">confidence</span>
+            </div>
+          </div>
+
+          <div class="result-section" id="kw-section" style="display:none;">
+            <div class="rs-label">Signal words</div>
+            <div class="keywords" id="kw-row"></div>
+          </div>
+
+          <div class="result-section">
+            <div class="rs-label">Reasoning</div>
+            <div class="reasoning" id="reasoning">The engine will explain its classification here...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+   
+
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div class="card-title" style="margin:0;">Analysis History</div>
+        <button class="link-btn" onclick="clearAll()">Clear all</button>
+      </div>
+      <div class="history-list" id="history-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<script src="nlp.js"></script>
+<script>
+
+  updateSidebarTotal();
+  refreshHistory();
+
+  function onInput() {
+    const t = document.getElementById("inputText").value;
+    document.getElementById("char-count").textContent = t.length + " character" + (t.length !== 1 ? "s" : "");
+  }
+
+  function clearInput() {
+    document.getElementById("inputText").value = "";
+    onInput();
+    resetResult();
+  }
+
+  function loadSample(el) {
+    document.getElementById("inputText").value = el.textContent.trim();
+    onInput();
+  }
+
+  function loadFromHistory(text) {
+    document.getElementById("inputText").value = text;
+    onInput();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function resetResult() {
+    document.getElementById("result-badge").className = "badge idle";
+    document.getElementById("result-badge").textContent = "Awaiting analysis...";
+    document.getElementById("reasoning").textContent = "The engine will explain its classification here...";
+    document.getElementById("conf-section").style.display = "none";
+    document.getElementById("kw-section").style.display = "none";
+    document.getElementById("conf-fill").style.width = "0";
+  }
+
+  function runAnalysis() {
+    const text = document.getElementById("inputText").value.trim();
+    if (!text) {
+      document.getElementById("inputText").focus();
+      return;
+    }
+
+    const btn = document.getElementById("analyzeBtn");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Analyzing...';
+
+  
+
+    setTimeout(() => {
+      try {
+        const result = analyzeWithNLP(text);
+        showResult(result);
+        recordResult(text, result);
+        updateSidebarTotal();
+        refreshHistory();
+      } catch(e) {
+        document.getElementById("reasoning").textContent = "An error occurred. Please try again.";
+      }
+      btn.disabled = false;
+      btn.innerHTML = "Analyze";
+    }, 300);
+  }
+
+  function showResult(result) {
+    
+    const icon = result.sentiment === "pos" ? "✓" : result.sentiment === "neg" ? "✗" : "○";
+    const badge = document.getElementById("result-badge");
+    badge.className = "badge " + result.sentiment + " fade-in";
+    badge.textContent = icon + " " + result.label;
+
+  
+    document.getElementById("conf-section").style.display = "block";
+    document.getElementById("conf-val").textContent = result.confidence + "%";
+    const fill = document.getElementById("conf-fill");
+    fill.style.background = sentimentColor(result.sentiment);
+    setTimeout(() => fill.style.width = result.confidence + "%", 50);
+
+   
+    if (result.signal_words.length) {
+      document.getElementById("kw-section").style.display = "block";
+      document.getElementById("kw-row").innerHTML =
+        result.signal_words.map(w =>
+          `<span class="kw ${w.type === "positive" ? "pos" : w.type === "negative" ? "neg" : "neu"}">${escHtml(w.word)}</span>`
+        ).join("");
+    } else {
+      document.getElementById("kw-section").style.display = "none";
+    }
+
+    
+    const el = document.getElementById("reasoning");
+    el.textContent = result.reasoning;
+    el.classList.add("fade-in");
+  }
+
+  function refreshHistory() {
+    const hist = getHistory().slice().reverse();
+    document.getElementById("history-list").innerHTML =
+      buildHistoryHTML(hist, 10, true, true);
+  }
+
+  function clearAll() {
+    if (!confirm("Clear all analysis history and data?")) return;
+    clearAllData();
+    updateSidebarTotal();
+    resetResult();
+    refreshHistory();
+  }
+
+  
+  document.getElementById("inputText").addEventListener("keydown", function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") runAnalysis();
+  });
+
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reports — SentimentAI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">Sentiment<span>AI</span></div>
+    <div class="logo-sub">Text Intelligence Platform</div>
+  </div>
+  <div class="nav-label">Main</div>
+  <a class="nav-item" href="index.html"><span class="nav-icon">⊞</span> Overview</a>
+  <a class="nav-item" href="analyze.html"><span class="nav-icon">◎</span> Analyze</a>
+  <div class="nav-label">Insights</div>
+  <a class="nav-item" href="graph.html"><span class="nav-icon">◑</span> Graph Analysis</a>
+  <a class="nav-item active" href="report.html"><span class="nav-icon">≡</span> Reports</a>
+  <div class="sidebar-footer">
+    <div class="sf-label">Total analyzed</div>
+    <div class="sf-value" id="sidebar-total">0</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="page-header">
+    <div class="page-title">Reports</div>
+    <div class="page-sub">Summary statistics and full analysis log</div>
+  </div>
+
+  <div class="page-body fade-in">
+
+    <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
+      <div class="stat-box">
+        <div class="stat-lbl">Total</div>
+        <div class="stat-val" id="r-total">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Positive</div>
+        <div class="stat-val" id="r-pos" style="color:var(--green);">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Neutral</div>
+        <div class="stat-val" id="r-neu" style="color:var(--amber);">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Negative</div>
+        <div class="stat-val" id="r-neg" style="color:var(--red);">0</div>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="stat-lbl">Dominant Sentiment</div>
+        <div class="stat-val" id="r-dominant" style="font-size:15px;">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Positive Rate</div>
+        <div class="stat-val" id="r-pos-rate" style="color:var(--green);">0%</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Neutral Rate</div>
+        <div class="stat-val" id="r-neu-rate" style="color:var(--amber);">0%</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Negative Rate</div>
+        <div class="stat-val" id="r-neg-rate" style="color:var(--red);">0%</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div class="card-title" style="margin:0;">Analysis Log</div>
+        <button class="link-btn" onclick="clearAll()">Clear log</button>
+      </div>
+      <div class="log-list" id="report-log"></div>
+    </div>
+
+  </div>
+</div>
+
+<script src="nlp.js"></script>
+<script>
+  updateSidebarTotal();
+
+  const d = getData();
+  const total = getTotal();
+  const pct = v => total ? Math.round(v / total * 100) : 0;
+
+  document.getElementById("r-total").textContent = total;
+  document.getElementById("r-pos").textContent = d.positive;
+  document.getElementById("r-neu").textContent = d.neutral;
+  document.getElementById("r-neg").textContent = d.negative;
+  document.getElementById("r-dominant").textContent = getDominant();
+  document.getElementById("r-pos-rate").textContent = pct(d.positive) + "%";
+  document.getElementById("r-neu-rate").textContent = pct(d.neutral) + "%";
+  document.getElementById("r-neg-rate").textContent = pct(d.negative) + "%";
+
+  const hist = getHistory().slice().reverse();
+  const logEl = document.getElementById("report-log");
+
+  if (!hist.length) {
+    logEl.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">📊</div>
+      <div>No data yet — <a href="analyze.html" style="color:var(--blue);">analyze some text</a></div>
+    </div>`;
+  } else {
+    logEl.innerHTML = hist.map((h, i) => {
+      const col = sentimentColor(h.sentiment);
+      const lbl = sentimentLabel(h.sentiment);
+      return `<div class="log-row">
+        <div class="log-num">#${hist.length - i}</div>
+        <div class="hi-dot" style="background:${col}; flex-shrink:0;"></div>
+        <div class="log-text">${escHtml(h.text.slice(0,65))}${h.text.length>65?"…":""}</div>
+        <div style="font-size:11px; font-weight:500; color:${col}; flex-shrink:0;">${lbl}</div>
+        <div class="log-conf">${h.conf}%</div>
+        <div style="font-size:10px; color:var(--ink3); flex-shrink:0;">${h.time}</div>
+      </div>`;
+    }).join("");
+  }
+
+  function clearAll() {
+    if (!confirm("Clear all analysis history and data?")) return;
+    clearAllData();
+    location.reload();
+  }
+</script>
+
+</body>
+</html>
